@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Salary Management</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- ADD EMPLOYEE -->
+<div class="card">
+<h3>Add Employee</h3>
+
+<input id="name" placeholder="Name">
+<input id="position" placeholder="Position">
+<input id="base" type="number" placeholder="Base Salary">
+<input id="allowance" type="number" placeholder="Allowances">
+
+<button onclick="addEmployee()">Add</button>
+</div>
+
+<!-- ONE LINE OPTIONS -->
+<div class="card row">
+<input id="search" placeholder="Search employee" onkeyup="searchEmp()">
+<select id="deleteSelect"></select>
+<button onclick="deleteEmp()">Delete</button>
+<button onclick="window.print()">Print</button>
+</div>
+
+<!-- TABLE -->
+<table id="table">
+<tr>
+<th>Name</th>
+<th>Position</th>
+<th>Base</th>
+<th>Allowance</th>
+<th>Tax (10%)</th>
+<th>Net Salary</th>
+</tr>
+</table>
+
+</div>
+
+<script>
+
+let allData = [];
+
+// LOAD DATA
+async function loadData() {
+    let res = await fetch('http://localhost:3000/employees');
+    let data = await res.json();
+    allData = data;
+    showData(data);
+}
+
+// SHOW DATA
+function showData(data) {
+    let table = document.getElementById("table");
+    let select = document.getElementById("deleteSelect");
+
+    table.innerHTML = `
+    <tr>
+    <th>Name</th><th>Position</th>
+    <th>Base</th><th>Allowance</th>
+    <th>Tax</th><th>Net</th>
+    </tr>`;
+
+    select.innerHTML = "";
+
+    data.forEach(emp => {
+
+        let total = emp.base_salary + emp.allowance;
+        let net = total - emp.tax;
+
+        let row = table.insertRow();
+        row.insertCell(0).innerText = emp.name;
+        row.insertCell(1).innerText = emp.position;
+        row.insertCell(2).innerText = emp.base_salary;
+        row.insertCell(3).innerText = emp.allowance;
+        row.insertCell(4).innerText = emp.tax;
+        row.insertCell(5).innerText = net;
+
+        // delete dropdown (ID hidden use ho rahi hai)
+        let option = document.createElement("option");
+        option.value = emp.id;
+        option.text = emp.name;
+        select.appendChild(option);
+    });
+}
+
+// ADD EMPLOYEE
+async function addEmployee() {
+    let name = document.getElementById("name").value;
+    let position = document.getElementById("position").value;
+    let base_salary = parseFloat(document.getElementById("base").value);
+    let allowance = parseFloat(document.getElementById("allowance").value);
+
+    if (!name || !position || !base_salary || !allowance) {
+        alert("Fill all fields");
+        return;
+    }
+
+    await fetch('http://localhost:3000/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, position, base_salary, allowance })
+    });
+
+    loadData();
+
+    // 🔥 AUTO CLEAR FORM
+    document.getElementById("name").value = "";
+    document.getElementById("position").value = "";
+    document.getElementById("base").value = "";
+    document.getElementById("allowance").value = "";
+}
+
+// DELETE
+async function deleteEmp() {
+    let id = document.getElementById("deleteSelect").value;
+
+    await fetch('http://localhost:3000/delete/' + id, {
+        method: 'DELETE'
+    });
+
+    loadData();
+}
+
+// SEARCH
+function searchEmp() {
+    let keyword = document.getElementById("search").value.toLowerCase();
+
+    let filtered = allData.filter(emp =>
+        emp.name.toLowerCase().includes(keyword)
+    );
+
+    showData(filtered);
+}
+
+// INIT
+loadData();
+
+</script>
+
+</body>
+</html>
